@@ -257,6 +257,29 @@ with the proper flags to ensure we're suppressing known false positives.
 You can combine the same build args with `run-valgrind` that you can with
 `run`, such as specifying additional configurations after a trailing `--`.
 
+## macOS Display Change Testing
+
+`macos/Tests/Terminal/SurfaceViewDisplayChangeTests.swift` exercises terminal
+framebuffer sizing, layer scale, PTY responsiveness with vsync, empty view
+frames during backing changes, and closing a surface with a pending screen
+change callback. These are integration tests using real terminal surfaces.
+
+Build the underlying library with `zig build -Demit-macos-app=false`, then run
+`macos/build.nu --action test`. In Xcode, use the Ghostty scheme and filter the
+test navigator to `SurfaceViewDisplayChangeTests` to run these tests alone.
+The two monitor tests require connected displays with different backing scales;
+they report a skip when that hardware is unavailable. The remaining tests need
+only one display. The empty-frame cases may terminate the test process on an
+unfixed build; run them individually when investigating a crash.
+
+Moving windows between already-connected screens does not reproduce physical
+hotplug. Also verify connecting and disconnecting an external display while a
+terminal is rendering, including a Retina-to-1x transition and the reverse.
+Confirm that the grid fills the content area, text keeps its size in points,
+and the terminal continues accepting input. An empty-frame failure identifies
+an unsafe geometry path; it does not establish that hotplug delivered that
+geometry in a particular crash.
+
 ## Input Stack Testing
 
 The input stack is the part of the codebase that starts with a
